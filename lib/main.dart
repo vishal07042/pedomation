@@ -5,6 +5,9 @@ import 'package:pedometer/pedometer.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:http/http.dart' as http;
 import 'package:fluttertoast/fluttertoast.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'settings.dart';
+import 'package:android_alarm_manager_plus/android_alarm_manager_plus.dart';
 
 const String webhookUrlwhenWalking =
     'https://trigger.macrodroid.com/4934a789-3d87-4cc1-902e-f1863b66ed3d/walk';
@@ -16,7 +19,11 @@ String formatDate(DateTime d) {
   return d.toString().substring(0, 19);
 }
 
-void main() {
+// Scheduling callbacks moved to scheduler.dart
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await AndroidAlarmManager.initialize();
   runApp(MyApp());
 }
 
@@ -80,6 +87,31 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     setState(() {
       _status = event.status;
     });
+
+    // Persist status and timestamp for accessibility service logic
+    () async {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('lastStatus', _status);
+        await prefs.setInt(
+          'lastStatusAt',
+          DateTime.now().millisecondsSinceEpoch,
+        );
+        
+        // Track walking session start time
+        if (event.status == 'walking' && prevStatus != 'walking') {
+          await prefs.setInt(
+            'walkingStartedAt',
+            DateTime.now().millisecondsSinceEpoch,
+          );
+        }
+        
+        // Reset back button restriction when user starts walking again
+        if (event.status == 'walking') {
+          await prefs.setBool('backButtonRestricted', false);
+        }
+      } catch (_) {}
+    }();
 
     if (event.status == 'walking') {
       _stoppedTimer?.cancel();
@@ -182,39 +214,58 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     }
   }
 
+  // Closing logic is handled in accessibility.dart using saved status/timestamps.
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      home: Scaffold(
-        appBar: AppBar(title: const Text('Pedometer Example')),
-        body: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
-              Text('Steps Taken', style: TextStyle(fontSize: 30)),
-              Text(_steps, style: TextStyle(fontSize: 60)),
-              Divider(height: 100, thickness: 0, color: Colors.white),
-              Text('Pedestrian Status', style: TextStyle(fontSize: 30)),
-              Icon(
-                _status == 'walking'
-                    ? Icons.directions_walk
-                    : _status == 'stopped'
-                    ? Icons.accessibility_new
-                    : Icons.error,
-                size: 100,
-              ),
-              Center(
-                child: Text(
-                  _status,
-                  style: _status == 'walking' || _status == 'stopped'
-                      ? TextStyle(fontSize: 30)
-                      : TextStyle(fontSize: 20, color: Colors.red),
+      routes: {
+        '/': (rootCtx) => Scaffold(
+          appBar: AppBar(
+            title: const Text('Pedometer Home'),
+            actions: [
+              Builder(
+                builder: (ctx) => IconButton(
+                  onPressed: () {
+                    Navigator.of(ctx).push(
+                      MaterialPageRoute(builder: (_) => const SettingsPage()),
+                    );
+                  },
+                  icon: const Icon(Icons.settings),
                 ),
               ),
             ],
           ),
+          body: Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                const Text('Steps Taken', style: TextStyle(fontSize: 30)),
+                Text(_steps, style: const TextStyle(fontSize: 60)),
+                const Divider(height: 100, thickness: 0, color: Colors.white),
+                const Text('Pedestrian Status', style: TextStyle(fontSize: 30)),
+                Icon(
+                  _status == 'walking'
+                      ? Icons.directions_walk
+                      : _status == 'stopped'
+                      ? Icons.accessibility_new
+                      : Icons.error,
+                  size: 100,
+                ),
+                Center(
+                  child: Text(
+                    _status,
+                    style: _status == 'walking' || _status == 'stopped'
+                        ? const TextStyle(fontSize: 30)
+                        : const TextStyle(fontSize: 20, color: Colors.red),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
-      ),
+        '/settings': (_) => const SettingsPage(),
+      },
     );
   }
 }
