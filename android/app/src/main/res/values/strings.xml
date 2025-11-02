@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Pedometer</string>
+    <string name="steps_label">Steps</string>
+    <string name="status_label">Walking Status</string>
+    <string name="tasker_action_title">Get Pedometer Data</string>
+    <string name="tasker_event_title">Pedometer Event</string>
+</resources>
+
