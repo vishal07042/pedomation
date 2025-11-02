@@ -34,6 +34,16 @@ class MainActivity : FlutterActivity() {
                         sendTaskerEvent(currentSteps, currentStatus)
                         result.success(true)
                     }
+                    "triggerWalkingStartedEvent" -> {
+                        // Trigger walking started event
+                        triggerWalkingStartedEvent()
+                        result.success(true)
+                    }
+                    "triggerWalkingStoppedEvent" -> {
+                        // Trigger walking stopped event
+                        triggerWalkingStoppedEvent()
+                        result.success(true)
+                    }
                     "getPedometerData" -> {
                         result.success(mapOf(
                             "steps" to currentSteps,

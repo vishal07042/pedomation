@@ -93,13 +93,9 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
 
     if (event.status == 'stopped') {
       _stoppedTimer?.cancel();
-      // Send stopped intent after 15 seconds
-      _stoppedTimer = Timer(const Duration(seconds: 15), () async {
-        if (!mounted) return;
-        if (_status == 'stopped') {
-          await _sendWalkingIntent(false); // Send stopped intent
-        }
-      });
+      _stoppedTimer = null;
+      // Send stopped intent immediately when user stops walking
+      _sendWalkingIntent(false); // Send stopped intent immediately
     }
   }
 
@@ -162,27 +158,19 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     // Send Android intent
     if (const LocalPlatform().isAndroid) {
       if (isWalking) {
-        // Intent for when user starts walking
-        final walkIntent = AndroidIntent(
-          action: 'com.pedomation.WALKING_STARTED',
-          type: 'text/plain',
-          arguments: <String, dynamic>{
-            'android.intent.extra.TEXT': 'walking',
-            'status': 'walking',
-          },
-        );
-        await walkIntent.launch();
+        // Trigger walking started event for Tasker
+        try {
+          await _taskerChannel.invokeMethod('triggerWalkingStartedEvent');
+        } catch (e) {
+          print('Error triggering walking started event: $e');
+        }
       } else {
-        // Intent for when user stops walking
-        final stopIntent = AndroidIntent(
-          action: 'com.pedomation.WALKING_STOPPED',
-          type: 'text/plain',
-          arguments: <String, dynamic>{
-            'android.intent.extra.TEXT': 'stopped',
-            'status': 'stopped',
-          },
-        );
-        await stopIntent.launch();
+        // Trigger walking stopped event for Tasker
+        try {
+          await _taskerChannel.invokeMethod('triggerWalkingStoppedEvent');
+        } catch (e) {
+          print('Error triggering walking stopped event: $e');
+        }
       }
     }
   }

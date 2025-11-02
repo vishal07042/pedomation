@@ -82,6 +82,34 @@
             </intent-filter>
         </activity>
         
+        <!-- Walking Started Event Plugin Configuration -->
+        <activity
+            android:name=".ActivityConfigWalkingStartedEvent"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="Walking Started"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:taskAffinity=""
+            android:launchMode="singleTask">
+            <intent-filter>
+                <action android:name="net.dinglisch.android.tasker.ACTION_EDIT_EVENT" />
+            </intent-filter>
+        </activity>
+        
+        <!-- Walking Stopped Event Plugin Configuration -->
+        <activity
+            android:name=".ActivityConfigWalkingStoppedEvent"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="Walking Stopped"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:taskAffinity=""
+            android:launchMode="singleTask">
+            <intent-filter>
+                <action android:name="net.dinglisch.android.tasker.ACTION_EDIT_EVENT" />
+            </intent-filter>
+        </activity>
+        
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and
